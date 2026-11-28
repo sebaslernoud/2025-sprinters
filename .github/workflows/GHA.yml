@@ -20,6 +20,8 @@ jobs:
       - run: smalltalkci -s ${{ matrix.smalltalk }}
         shell: bash
         timeout-minutes: 10
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # smalltalkCI escribe la cobertura en coverage/lcov.info (ver .smalltalk.ston)
       - name: Subir cobertura a Coveralls
         uses: coverallsapp/github-action@v2

@@ -453,3 +453,727 @@ CardTest >> test024WhenTheLastEffectWasACardGiverAfterABlackHoleThenRepeatApplie
 	self assert: (aGame positionOf: 'ship 1') equals: 3.
 	self assert: (aGame cardsOf: 'ship 1') size equals: 2
 ]
+
+{ #category : 'tests' }
+CardTest >> test025WhenRepeatAfterAWormHoleThenTheChosenShipGoesToTheSameExit [
+
+	| repeatCard aGame |
+	repeatCard := RepeatCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' );
+		         diceSequence: #( 2 );
+		         wormHoleBetween: 3 and: 7;
+		         deck: { repeatCard. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame playTurn. "ship 1 cae en 3 (wormhole) y sale por 7"
+	aGame ship: 'ship 1' plays: repeatCard targeting: 'ship 2'.
+	"ship 2 esta en 1: va a la misma salida (7), no a la primera punta (3)"
+	self assert: (aGame positionOf: 'ship 2') equals: 7.
+	self assert: (aGame lapOf: 'ship 2') equals: 1
+]
+
+{ #category : 'tests' }
+CardTest >> test026WhenRepeatAfterAWormHoleUsedFromTheOtherEndThenTheChosenShipGoesToThatExit [
+
+	| repeatCard aGame |
+	repeatCard := RepeatCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' );
+		         diceSequence: #( 6 );
+		         wormHoleBetween: 3 and: 7;
+		         deck: { repeatCard. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame playTurn. "ship 1 cae en 7 (wormhole) y sale por 3"
+	aGame ship: 'ship 1' plays: repeatCard targeting: 'ship 2'.
+	self assert: (aGame positionOf: 'ship 2') equals: 3
+]
+
+{ #category : 'tests' }
+CardTest >> test027WhenRepeatAfterAHyperJumpThenTheChosenShipJumpsTheSameDistance [
+
+	| repeatCard aGame |
+	repeatCard := RepeatCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' );
+		         diceSequence: #( 2 2 );
+		         allCellsWith: (HyperJump with: {
+						          (Distance parsecs: 8).
+						          (Distance parsecs: 6).
+						          (Distance parsecs: 2) });
+		         wormHoleBetween: 9 and: 10;
+		         laps: 2;
+		         deck: { repeatCard. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame playTurn. "ship 1 cae en 3, salta 8 parsecs = 4 celdas -> 7"
+	aGame ship: 'ship 1' plays: repeatCard targeting: 'ship 2'.
+	"ship 2 salta los mismos 8 parsecs: de 1 a 5"
+	self assert: (aGame positionOf: 'ship 2') equals: 5
+]
+
+{ #category : 'tests' }
+CardTest >> test028WhenRepeatAfterAHyperJumpThenTheListOfDistancesDoesNotAdvance [
+
+	| repeatCard aGame |
+	repeatCard := RepeatCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' );
+		         diceSequence: #( 2 2 5 1 );
+		         allCellsWith: (HyperJump with: {
+						          (Distance parsecs: 8).
+						          (Distance parsecs: 6).
+						          (Distance parsecs: 2) });
+		         wormHoleBetween: 9 and: 10;
+		         laps: 2;
+		         deck: { repeatCard. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame playTurn. "ship 1 cae en 3, salta 8 parsecs -> 7"
+	aGame ship: 'ship 1' plays: repeatCard targeting: 'ship 2'. "ship 2: de 1 a 5"
+	aGame playTurn.
+	"ship 2 cae en 7: le toca la segunda distancia (6 parsecs = 3 celdas) -> 10.
+	 Si el Repeat hubiera avanzado la lista, saltaria 2 parsecs, quedaria en 7 y pelearia con ship 1"
+	self assert: (aGame positionOf: 'ship 2') equals: 10
+]
+
+{ #category : 'tests' }
+CardTest >> test029WhenRepeatAfterAMoonWalkThenEveryShipExceptTheChosenOneGoesBack [
+
+	| effects repeatCard aGame |
+	effects := (1 to: 20) collect: [ :cell | NoEffect new ].
+	effects at: 4 put: (MoonWalk move: 1).
+	repeatCard := RepeatCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 7 9 3 );
+		         effects: effects;
+		         wormHoleBetween: 19 and: 20;
+		         deck: { repeatCard. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame playTurn. "ship 1 cae en 8"
+	aGame playTurn. "ship 2 cae en 10"
+	aGame playTurn. "ship 3 cae en 4 (MoonWalk de 1): ship 1 pasa a 7 y ship 2 a 9"
+	aGame ship: 'ship 1' plays: repeatCard targeting: 'ship 1'.
+	"se repite el MoonWalk como si ship 1 hubiera caido en el: retroceden todas menos ella"
+	self assert: (aGame positionOf: 'ship 1') equals: 7.
+	self assert: (aGame positionOf: 'ship 2') equals: 8.
+	self assert: (aGame positionOf: 'ship 3') equals: 3
+]
+
+{ #category : 'tests' }
+CardTest >> test030WhenRepeatAfterAnAtomicBombThenEveryShipIsAffected [
+
+	| effects repeatCard aGame |
+	effects := (1 to: 20) collect: [ :cell | NoEffect new ].
+	effects at: 4 put: AtomicBomb new.
+	repeatCard := RepeatCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' );
+		         diceSequence: #( 22 3 );
+		         effects: effects;
+		         wormHoleBetween: 19 and: 20;
+		         laps: 2;
+		         deck: { repeatCard. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame playTurn. "ship 1: 1 + 22 = celda 3 de la vuelta 2"
+	aGame playTurn. "ship 2 cae en 4 (AtomicBomb): las dos van a la celda 1 de su vuelta y pierden un escudo"
+	aGame ship: 'ship 1' plays: repeatCard targeting: 'ship 2'.
+	"se repite el AtomicBomb: afecta a todas, no solo a la elegida"
+	self assert: (aGame positionOf: 'ship 1') equals: 1.
+	self assert: (aGame lapOf: 'ship 1') equals: 2.
+	self assert: (aGame shieldsOf: 'ship 1') equals: 1.
+	self assert: (aGame positionOf: 'ship 2') equals: 1.
+	self assert: (aGame shieldsOf: 'ship 2') equals: 1 .
+	self assert: (aGame lapOf: 'ship 2') equals: 1.
+]
+
+{ #category : 'tests' }
+CardTest >> test031WhenShipPlaysReversePolarityOnACellThenItBecomesAnActiveCard [
+
+	| reversePolarityCard aGame |
+	reversePolarityCard := ReversePolarityCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' );
+		         deck: { reversePolarityCard. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: reversePolarityCard targeting: 7.
+	self assert: aGame activeCards size equals: 1.
+	self assert: (aGame cardsOf: 'ship 1') size equals: 1
+]
+
+{ #category : 'tests' }
+CardTest >> test032WhenReversePolarityTargetsACellOutsideTheBoardThenRaiseError [
+
+	| reversePolarityCard aGame |
+	reversePolarityCard := ReversePolarityCard new.
+	aGame := GameBuilder new
+		         deck: { reversePolarityCard. SpeedCard new };
+		         build.
+	self
+		should: [ aGame ship: 'ship 1' plays: reversePolarityCard targeting: 11 ]
+		raise: Error
+		withExceptionDo: [ :error |
+			self
+				assert: error messageText
+				equals: 'There is no cell number 11 on the board' ].
+	self assert: (aGame cardsOf: 'ship 1') size equals: 2
+]
+
+{ #category : 'tests' }
+CardTest >> test033WhenShipPlaysReversePolarityOutOfItsTurnThenRaiseError [
+
+	| reversePolarityCard aGame |
+	reversePolarityCard := ReversePolarityCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' );
+		         deck: { SpeedCard new. SpeedCard new. reversePolarityCard. SpeedCard new };
+		         build.
+	self
+		should: [ aGame ship: 'ship 2' plays: reversePolarityCard targeting: 7 ]
+		raise: Error
+		withExceptionDo: [ :error |
+			self
+				assert: error messageText
+				equals: 'Permanent cards can only be played during your turn' ]
+]
+
+{ #category : 'tests' }
+CardTest >> test034WhenReversePolarityIsCancelledThenItIsNoLongerActive [
+
+	| reversePolarityCard cancellationCard aGame |
+	reversePolarityCard := ReversePolarityCard new.
+	cancellationCard := CancellationCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' );
+		         deck: { reversePolarityCard. SpeedCard new. cancellationCard. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: reversePolarityCard targeting: 7.
+	aGame ship: 'ship 2' plays: cancellationCard targeting: aGame activeCards first.
+	self assert: aGame activeCards isEmpty
+]
+
+{ #category : 'tests' }
+CardTest >> test035WhenAShipLandsOnAReversedBlackHoleThenEveryOtherShipGoesBack [
+
+	| effects reversePolarityCard aGame |
+	effects := (1 to: 20) collect: [ :cell | NoEffect new ].
+	effects at: 5 put: BlackHole new.
+	reversePolarityCard := ReversePolarityCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 9 6 4 );
+		         effects: effects;
+		         wormHoleBetween: 19 and: 20;
+		         deck: { reversePolarityCard. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: reversePolarityCard targeting: 5.
+	aGame playTurn. "ship 1 cae en 10"
+	aGame playTurn. "ship 2 cae en 7"
+	aGame playTurn. "ship 3 cae en 5 (BlackHole invertido): retroceden 4 todas las demas"
+	self assert: (aGame positionOf: 'ship 3') equals: 5.
+	self assert: (aGame positionOf: 'ship 1') equals: 6.
+	self assert: (aGame positionOf: 'ship 2') equals: 3
+]
+
+{ #category : 'tests' }
+CardTest >> test036WhenAShipLandsOnAReversedHyperSpaceJumpThenEveryOtherShipMovesForwardAndLosesAShield [
+
+	| effects reversePolarityCard aGame |
+	effects := (1 to: 20) collect: [ :cell | NoEffect new ].
+	effects at: 5 put: HyperSpaceJump new.
+	reversePolarityCard := ReversePolarityCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 9 6 4 );
+		         effects: effects;
+		         wormHoleBetween: 19 and: 20;
+		         deck: { reversePolarityCard. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: reversePolarityCard targeting: 5.
+	aGame playTurn. "ship 1 cae en 10"
+	aGame playTurn. "ship 2 cae en 7"
+	aGame playTurn. "ship 3 cae en 5 (HyperSpaceJump invertido): las demas avanzan 4 y pierden un escudo"
+	self assert: (aGame positionOf: 'ship 3') equals: 5.
+	self assert: (aGame shieldsOf: 'ship 3') equals: 3.
+	self assert: (aGame positionOf: 'ship 1') equals: 14.
+	self assert: (aGame shieldsOf: 'ship 1') equals: 2.
+	self assert: (aGame positionOf: 'ship 2') equals: 11.
+	self assert: (aGame shieldsOf: 'ship 2') equals: 2
+]
+
+{ #category : 'tests' }
+CardTest >> test037WhenAShipLandsOnAReversedCardGiverThenEveryOtherShipReceivesACard [
+
+	| effects reversePolarityCard aGame |
+	effects := (1 to: 20) collect: [ :cell | NoEffect new ].
+	effects at: 5 put: CardGiver new.
+	reversePolarityCard := ReversePolarityCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 9 6 4 );
+		         effects: effects;
+		         wormHoleBetween: 19 and: 20;
+		         deck: { reversePolarityCard. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: reversePolarityCard targeting: 5.
+	aGame playTurn. "ship 1 cae en 10"
+	aGame playTurn. "ship 2 cae en 7"
+	aGame playTurn. "ship 3 cae en 5 (CardGiver invertido): ship 1 y ship 2 reciben una carta cada una"
+	self assert: (aGame cardsOf: 'ship 1') size equals: 2.
+	self assert: (aGame cardsOf: 'ship 2') size equals: 3.
+	self assert: (aGame cardsOf: 'ship 3') size equals: 2
+]
+
+{ #category : 'tests' }
+CardTest >> test038WhenAShipLandsOnAReversedHyperJumpThenEveryOtherShipJumpsTheSameDistance [
+
+	| effects reversePolarityCard aGame |
+	effects := (1 to: 20) collect: [ :cell | NoEffect new ].
+	effects at: 5 put: (HyperJump with: {
+				 (Distance parsecs: 8).
+				 (Distance parsecs: 6) }).
+	reversePolarityCard := ReversePolarityCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 9 6 4 11 );
+		         effects: effects;
+		         wormHoleBetween: 19 and: 20;
+		         laps: 2;
+		         length: (Distance parsecs: 40);
+		         deck: { reversePolarityCard. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: reversePolarityCard targeting: 5.
+	aGame playTurn. "ship 1 cae en 10"
+	aGame playTurn. "ship 2 cae en 7"
+	aGame playTurn. "ship 3 cae en 5 (HyperJump invertido): las demas saltan 8 parsecs = 4 celdas"
+	self assert: (aGame positionOf: 'ship 3') equals: 5.
+	self assert: (aGame positionOf: 'ship 1') equals: 14.
+	self assert: (aGame positionOf: 'ship 2') equals: 11.
+	aGame playTurn.
+	"ship 1: 14 + 11 = celda 5 de la vuelta 2: a las demas les toca la segunda distancia (6 parsecs = 3 celdas).
+	 Si la lista hubiera avanzado una vez por cada nave, volveria a tocar 8 parsecs"
+	self assert: (aGame positionOf: 'ship 2') equals: 14.
+	self assert: (aGame positionOf: 'ship 3') equals: 8
+]
+
+{ #category : 'tests' }
+CardTest >> test039WhenAReversedEffectBringsAShipToTheCellOfTheShipInTurnThenTheyDoNotFight [
+
+	| effects reversePolarityCard aGame |
+	effects := (1 to: 20) collect: [ :cell | NoEffect new ].
+	effects at: 5 put: BlackHole new.
+	reversePolarityCard := ReversePolarityCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 8 6 4 5 2 );
+		         effects: effects;
+		         wormHoleBetween: 19 and: 20;
+		         deck: { reversePolarityCard. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: reversePolarityCard targeting: 5.
+	aGame playTurn. "ship 1 cae en 9"
+	aGame playTurn. "ship 2 cae en 7"
+	aGame playTurn.
+	"ship 3 cae en 5 (BlackHole invertido): ship 1 retrocede de 9 a 5, a la celda de ship 3.
+	 ship 3 se queda en la celda del efecto y ship 1 fue movida por el efecto: no pelean"
+	self assert: (aGame positionOf: 'ship 1') equals: 5.
+	self assert: (aGame shieldsOf: 'ship 1') equals: 3.
+	self assert: (aGame positionOf: 'ship 3') equals: 5.
+	self assert: (aGame shieldsOf: 'ship 3') equals: 3.
+	self assert: (aGame positionOf: 'ship 2') equals: 3
+]
+
+{ #category : 'tests' }
+CardTest >> test040WhenAShipLandsOnAReversedMoonWalkThenOnlyThatShipGoesBackAndFightsWhereItLands [
+
+	| effects reversePolarityCard aGame |
+	effects := (1 to: 20) collect: [ :cell | NoEffect new ].
+	effects at: 8 put: (MoonWalk move: 3).
+	reversePolarityCard := ReversePolarityCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 4 6 7 6 2 );
+		         effects: effects;
+		         wormHoleBetween: 19 and: 20;
+		         deck: { reversePolarityCard. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: reversePolarityCard targeting: 8.
+	aGame playTurn. "ship 1 cae en 5"
+	aGame playTurn. "ship 2 cae en 7"
+	aGame playTurn.
+	"ship 3 cae en 8 (MoonWalk de 3 invertido): solo ella retrocede, de 8 a 5, donde esta ship 1.
+	 Fue desplazada por el efecto, asi que pelea: 6 contra 2, y gana"
+	self assert: (aGame positionOf: 'ship 3') equals: 5.
+	self assert: (aGame shieldsOf: 'ship 3') equals: 3.
+	self assert: (aGame positionOf: 'ship 1') equals: 1.
+	self assert: (aGame shieldsOf: 'ship 1') equals: 2.
+	self assert: (aGame positionOf: 'ship 2') equals: 7
+]
+
+{ #category : 'tests' }
+CardTest >> test041WhenAShipLandsOnAReversedAtomicBombThenNothingHappensAndItDoesNotFight [
+
+	| effects reversePolarityCard aGame |
+	effects := (1 to: 20) collect: [ :cell | NoEffect new ].
+	effects at: 8 put: AtomicBomb new.
+	reversePolarityCard := ReversePolarityCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 4 7 7 5 2 );
+		         effects: effects;
+		         wormHoleBetween: 19 and: 20;
+		         deck: { reversePolarityCard. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: reversePolarityCard targeting: 8.
+	aGame playTurn. "ship 1 cae en 5"
+	aGame playTurn. "ship 2 cae en 8 (AtomicBomb invertido): no le pasa nada a nadie"
+	aGame playTurn.
+	"ship 3 tambien cae en 8, donde esta ship 2: no le pasa nada a nadie,
+	 y como se queda en la celda del efecto, no pelea"
+	self assert: (aGame positionOf: 'ship 1') equals: 5.
+	self assert: (aGame shieldsOf: 'ship 1') equals: 3.
+	self assert: (aGame positionOf: 'ship 2') equals: 8.
+	self assert: (aGame shieldsOf: 'ship 2') equals: 3.
+	self assert: (aGame positionOf: 'ship 3') equals: 8.
+	self assert: (aGame shieldsOf: 'ship 3') equals: 3
+]
+
+{ #category : 'tests' }
+CardTest >> test042WhenAShipLandsOnAReversedCellWithoutEffectThenNothingChangesAndItFightsAsUsual [
+
+	| reversePolarityCard aGame |
+	reversePolarityCard := ReversePolarityCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' );
+		         diceSequence: #( 5 5 6 1 );
+		         cells: 20;
+		         wormHoleBetween: 19 and: 20;
+		         deck: { reversePolarityCard. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: reversePolarityCard targeting: 6.
+	aGame playTurn. "ship 1 cae en 6 (vacia, invertida)"
+	aGame playTurn. "ship 2 cae en 6, donde esta ship 1: invertir una celda vacia no cambia nada, pelean 6 contra 1"
+	self assert: (aGame positionOf: 'ship 1') equals: 1.
+	self assert: (aGame shieldsOf: 'ship 1') equals: 2.
+	self assert: (aGame positionOf: 'ship 2') equals: 6
+]
+
+{ #category : 'tests' }
+CardTest >> test043WhenAShipLandsOnTheBackEndOfAReversedWormHoleThenEveryOtherShipGoesToTheFrontEnd [
+
+	| reversePolarityCard aGame |
+	reversePolarityCard := ReversePolarityCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 1 5 3 );
+		         cells: 20;
+		         wormHoleBetween: 4 and: 12;
+		         deck: { reversePolarityCard. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: reversePolarityCard targeting: 4.
+	aGame playTurn. "ship 1 cae en 2"
+	aGame playTurn. "ship 2 cae en 6"
+	aGame playTurn. "ship 3 cae en 4 (wormhole invertido): se queda; las demas van a la punta contraria, la 12"
+	self assert: (aGame positionOf: 'ship 3') equals: 4.
+	self assert: (aGame positionOf: 'ship 1') equals: 12.
+	self assert: (aGame positionOf: 'ship 2') equals: 12
+]
+
+{ #category : 'tests' }
+CardTest >> test044WhenAShipLandsOnTheFrontEndOfAReversedWormHoleThenEveryOtherShipGoesToTheBackEnd [
+
+	| reversePolarityCard aGame |
+	reversePolarityCard := ReversePolarityCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 1 5 11 5 2 );
+		         cells: 20;
+		         wormHoleBetween: 4 and: 12;
+		         deck: { reversePolarityCard. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: reversePolarityCard targeting: 12.
+	aGame playTurn. "ship 1 cae en 2"
+	aGame playTurn. "ship 2 cae en 6"
+	aGame playTurn.
+	"ship 3 cae en 12 (wormhole invertido): se queda; las demas van a la punta contraria, la 4.
+	 Quedan juntas, pero fueron movidas por el efecto: no pelean"
+	self assert: (aGame positionOf: 'ship 3') equals: 12.
+	self assert: (aGame positionOf: 'ship 1') equals: 4.
+	self assert: (aGame positionOf: 'ship 2') equals: 4.
+	self assert: (aGame shieldsOf: 'ship 1') equals: 3.
+	self assert: (aGame shieldsOf: 'ship 2') equals: 3
+]
+
+{ #category : 'tests' }
+CardTest >> test045WhenAReversedWormHoleMovesShipsOnDifferentLapsThenEachOneKeepsItsLap [
+
+	| reversePolarityCard aGame |
+	reversePolarityCard := ReversePolarityCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 21 5 3 );
+		         cells: 20;
+		         wormHoleBetween: 4 and: 12;
+		         laps: 2;
+		         deck: { reversePolarityCard. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: reversePolarityCard targeting: 4.
+	aGame playTurn. "ship 1: 1 + 21 = celda 2 de la vuelta 2"
+	aGame playTurn. "ship 2 cae en 6"
+	aGame playTurn. "ship 3 cae en 4 (wormhole invertido): las demas van a la celda 12 de su propia vuelta"
+	self assert: (aGame positionOf: 'ship 1') equals: 12.
+	self assert: (aGame lapOf: 'ship 1') equals: 2.
+	self assert: (aGame positionOf: 'ship 2') equals: 12.
+	self assert: (aGame lapOf: 'ship 2') equals: 1
+]
+
+{ #category : 'tests' }
+CardTest >> test046WhenTwoReversePolarityCardsAreOnTheSameCellThenTheEffectIsNormal [
+
+	| effects firstCard secondCard aGame |
+	effects := (1 to: 20) collect: [ :cell | NoEffect new ].
+	effects at: 5 put: BlackHole new.
+	firstCard := ReversePolarityCard new.
+	secondCard := ReversePolarityCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 9 6 4 );
+		         effects: effects;
+		         wormHoleBetween: 19 and: 20;
+		         deck: { firstCard. secondCard. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: firstCard targeting: 5.
+	aGame ship: 'ship 1' plays: secondCard targeting: 5.
+	aGame playTurn. "ship 1 cae en 10"
+	aGame playTurn. "ship 2 cae en 7"
+	aGame playTurn. "ship 3 cae en 5: las dos Reverse Polarity se anulan, el BlackHole la hace retroceder a ella"
+	self assert: (aGame positionOf: 'ship 3') equals: 1.
+	self assert: (aGame positionOf: 'ship 1') equals: 10.
+	self assert: (aGame positionOf: 'ship 2') equals: 7
+]
+
+{ #category : 'tests' }
+CardTest >> test047WhenOneOfTwoReversePolarityCardsOnTheSameCellIsCancelledThenTheCellIsReversedAgain [
+
+	| effects firstCard secondCard cancellationCard aGame |
+	effects := (1 to: 20) collect: [ :cell | NoEffect new ].
+	effects at: 5 put: BlackHole new.
+	firstCard := ReversePolarityCard new.
+	secondCard := ReversePolarityCard new.
+	cancellationCard := CancellationCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 9 6 4 );
+		         effects: effects;
+		         wormHoleBetween: 19 and: 20;
+		         deck: { firstCard. secondCard. cancellationCard. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: firstCard targeting: 5.
+	aGame ship: 'ship 1' plays: secondCard targeting: 5.
+	aGame ship: 'ship 2' plays: cancellationCard targeting: aGame activeCards first.
+	aGame playTurn. "ship 1 cae en 10"
+	aGame playTurn. "ship 2 cae en 7"
+	aGame playTurn. "ship 3 cae en 5: queda una sola Reverse Polarity, retroceden las demas"
+	self assert: (aGame positionOf: 'ship 3') equals: 5.
+	self assert: (aGame positionOf: 'ship 1') equals: 6.
+	self assert: (aGame positionOf: 'ship 2') equals: 3
+]
+
+{ #category : 'tests' }
+CardTest >> test048WhenRedoReplaysAReversePolarityOnTheSameCellThenTheEffectIsNormal [
+
+	| effects reversePolarityCard redoCard aGame |
+	effects := (1 to: 20) collect: [ :cell | NoEffect new ].
+	effects at: 5 put: BlackHole new.
+	reversePolarityCard := ReversePolarityCard new.
+	redoCard := RedoCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 9 6 4 );
+		         effects: effects;
+		         wormHoleBetween: 19 and: 20;
+		         deck: { reversePolarityCard. redoCard. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: reversePolarityCard targeting: 5.
+	aGame ship: 'ship 1' plays: redoCard targeting: 5.
+	aGame playTurn. "ship 1 cae en 10"
+	aGame playTurn. "ship 2 cae en 7"
+	aGame playTurn. "ship 3 cae en 5: el Redo agrego otra Reverse Polarity sobre la 5 y se anulan"
+	self assert: (aGame positionOf: 'ship 3') equals: 1.
+	self assert: (aGame positionOf: 'ship 1') equals: 10.
+	self assert: (aGame positionOf: 'ship 2') equals: 7
+]
+
+{ #category : 'tests' }
+CardTest >> test049WhenACellIsReversedThenAnotherCellWithTheSameEffectIsNotReversed [
+
+	| blackHole effects reversePolarityCard aGame |
+	blackHole := BlackHole new.
+	effects := (1 to: 20) collect: [ :cell | NoEffect new ].
+	effects at: 5 put: blackHole.
+	effects at: 7 put: blackHole.
+	reversePolarityCard := ReversePolarityCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 9 6 4 );
+		         effects: effects;
+		         wormHoleBetween: 19 and: 20;
+		         deck: { reversePolarityCard. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: reversePolarityCard targeting: 5.
+	aGame playTurn. "ship 1 cae en 10"
+	aGame playTurn. "ship 2 cae en 7 (BlackHole normal): retrocede ella, de 7 a 3"
+	aGame playTurn. "ship 3 cae en 5 (BlackHole invertido): retroceden las demas"
+	self assert: (aGame positionOf: 'ship 3') equals: 5.
+	self assert: (aGame positionOf: 'ship 1') equals: 6.
+	self assert: (aGame positionOf: 'ship 2') equals: 1
+]
+
+{ #category : 'tests' }
+CardTest >> test050WhenOneEndOfTheWormHoleIsReversedThenTheOtherEndWorksNormally [
+
+	| reversePolarityCard aGame |
+	reversePolarityCard := ReversePolarityCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 1 11 3 );
+		         cells: 20;
+		         wormHoleBetween: 4 and: 12;
+		         deck: { reversePolarityCard. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: reversePolarityCard targeting: 4.
+	aGame playTurn. "ship 1 cae en 2"
+	aGame playTurn. "ship 2 cae en 12, la punta NO invertida: va ella a la 4"
+	self assert: (aGame positionOf: 'ship 2') equals: 4.
+	self assert: (aGame positionOf: 'ship 1') equals: 2.
+	aGame playTurn. "ship 3 cae en 4, la punta invertida: se queda, y las demas van a la 12"
+	self assert: (aGame positionOf: 'ship 3') equals: 4.
+	self assert: (aGame positionOf: 'ship 1') equals: 12.
+	self assert: (aGame positionOf: 'ship 2') equals: 12
+]
+
+{ #category : 'tests' }
+CardTest >> test051WhenAShipPlaysReversePolarityAfterItsTurnHasPassedThenRaiseError [
+
+	| reversePolarityCard aGame |
+	reversePolarityCard := ReversePolarityCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' );
+		         diceSequence: #( 3 );
+		         cells: 20;
+		         wormHoleBetween: 19 and: 20;
+		         deck: { reversePolarityCard. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame playTurn. "ship 1 juega su turno: ahora le toca a ship 2"
+	self
+		should: [ aGame ship: 'ship 1' plays: reversePolarityCard targeting: 7 ]
+		raise: Error
+		withExceptionDo: [ :error |
+			self
+				assert: error messageText
+				equals: 'Permanent cards can only be played during your turn' ].
+	self assert: (aGame cardsOf: 'ship 1') size equals: 2.
+	self assert: aGame activeCards isEmpty
+]
+
+{ #category : 'tests' }
+CardTest >> test052WhenRepeatAfterAReversedBlackHoleThenEveryShipExceptTheChosenOneGoesBack [
+
+	| effects reversePolarityCard repeatCard aGame |
+	effects := (1 to: 20) collect: [ :cell | NoEffect new ].
+	effects at: 5 put: BlackHole new.
+	reversePolarityCard := ReversePolarityCard new.
+	repeatCard := RepeatCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 9 6 4 );
+		         effects: effects;
+		         wormHoleBetween: 19 and: 20;
+		         deck: { reversePolarityCard. repeatCard. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: reversePolarityCard targeting: 5.
+	aGame playTurn. "ship 1 cae en 10"
+	aGame playTurn. "ship 2 cae en 7"
+	aGame playTurn. "ship 3 cae en 5 (BlackHole invertido): ship 1 pasa a 6 y ship 2 a 3"
+	aGame ship: 'ship 1' plays: repeatCard targeting: 'ship 2'.
+	"se repite invertido, con ship 2 como 'la que cayo': retroceden todas menos ella"
+	self assert: (aGame positionOf: 'ship 2') equals: 3.
+	self assert: (aGame positionOf: 'ship 1') equals: 2.
+	self assert: (aGame positionOf: 'ship 3') equals: 1
+]
+
+{ #category : 'tests' }
+CardTest >> test053WhenRepeatAfterANormalEffectWhileAnotherCellIsReversedThenOnlyTheChosenShipIsAffected [
+
+	| effects reversePolarityCard repeatCard aGame |
+	effects := (1 to: 20) collect: [ :cell | NoEffect new ].
+	effects at: 5 put: BlackHole new.
+	effects at: 7 put: BlackHole new.
+	reversePolarityCard := ReversePolarityCard new.
+	repeatCard := RepeatCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' );
+		         diceSequence: #( 9 6 );
+		         effects: effects;
+		         wormHoleBetween: 19 and: 20;
+		         deck: { reversePolarityCard. repeatCard. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: reversePolarityCard targeting: 5.
+	aGame playTurn. "ship 1 cae en 10"
+	aGame playTurn. "ship 2 cae en 7 (BlackHole normal, la 5 es la invertida): retrocede ella, a 3"
+	aGame ship: 'ship 1' plays: repeatCard targeting: 'ship 1'.
+	"el ultimo efecto fue normal: el Repeat solo afecta a la elegida"
+	self assert: (aGame positionOf: 'ship 1') equals: 6.
+	self assert: (aGame positionOf: 'ship 2') equals: 3.
+
+]
+
+{ #category : 'tests' }
+CardTest >> test054WhenRepeatAfterAReversedWormHoleThenEveryShipExceptTheChosenOneGoesToTheSameEnd [
+
+	| reversePolarityCard repeatCard aGame |
+	reversePolarityCard := ReversePolarityCard new.
+	repeatCard := RepeatCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 1 5 3 );
+		         cells: 20;
+		         wormHoleBetween: 4 and: 12;
+		         deck: { reversePolarityCard. repeatCard. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: reversePolarityCard targeting: 4.
+	aGame playTurn. "ship 1 cae en 2"
+	aGame playTurn. "ship 2 cae en 6"
+	aGame playTurn. "ship 3 cae en 4 (wormhole invertido): ship 1 y ship 2 van a la 12"
+	aGame ship: 'ship 1' plays: repeatCard targeting: 'ship 1'.
+	"se repite invertido, con ship 1 como 'la que cayo': todas menos ella van a la 12 (ship 3 incluida)"
+	self assert: (aGame positionOf: 'ship 1') equals: 12.
+	self assert: (aGame positionOf: 'ship 2') equals: 12.
+	self assert: (aGame positionOf: 'ship 3') equals: 12
+]
+
+{ #category : 'tests' }
+CardTest >> test055WhenRepeatAfterAReversedEffectWhoseReversePolarityWasCancelledThenItIsStillRepeatedReversed [
+
+	| effects reversePolarityCard repeatCard cancellationCard aGame |
+	effects := (1 to: 20) collect: [ :cell | NoEffect new ].
+	effects at: 5 put: BlackHole new.
+	reversePolarityCard := ReversePolarityCard new.
+	repeatCard := RepeatCard new.
+	cancellationCard := CancellationCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 9 6 4 );
+		         effects: effects;
+		         wormHoleBetween: 19 and: 20;
+		         deck: { reversePolarityCard. repeatCard. cancellationCard. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: reversePolarityCard targeting: 5.
+	aGame playTurn. "ship 1 cae en 10"
+	aGame playTurn. "ship 2 cae en 7"
+	aGame playTurn. "ship 3 cae en 5 (BlackHole invertido): ship 1 pasa a 6 y ship 2 a 3"
+	aGame ship: 'ship 2' plays: cancellationCard targeting: aGame activeCards first.
+	"la celda 5 ya no esta invertida, pero el Repeat repite lo que paso (el BlackHole invertido)"
+	aGame ship: 'ship 1' plays: repeatCard targeting: 'ship 2'.
+	self assert: (aGame positionOf: 'ship 2') equals: 3.
+	self assert: (aGame positionOf: 'ship 1') equals: 2.
+	self assert: (aGame positionOf: 'ship 3') equals: 1
+]

@@ -6,6 +6,24 @@ Class {
 }
 
 { #category : 'playing' }
-Effect >> applyTo: aShip in: aGame [
+Effect >> affect: aShip in: aGame [
 	self subclassResponsibility .
+]
+
+{ #category : 'test' }
+Effect >> allowsBattlesOnItsCell [
+
+	^ false
+]
+
+{ #category : 'applying' }
+Effect >> effectFor: aShip [
+
+	^ self
+]
+
+{ #category : 'applying' }
+Effect >> scope [
+
+	^ LandingShipScope new
 ]

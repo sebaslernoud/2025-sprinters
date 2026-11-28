@@ -47,6 +47,12 @@ Game >> activeCards [
 	^ cardManager activeCards
 ]
 
+{ #category : 'effects' }
+Game >> allShips [
+
+	^ ships copy
+]
+
 { #category : 'battle' }
 Game >> areAllied: aShip with: anotherShip [
 
@@ -77,12 +83,6 @@ Game >> damage: aShip [
 
 	aShip loseShield.
 	aShip isDefenseless ifTrue: [ self penalize: aShip ]
-]
-
-{ #category : 'effects' }
-Game >> damageAllShips [
-
-	ships do: [ :ship | self damage: ship ]
 ]
 
 { #category : 'private' }
@@ -153,13 +153,6 @@ Game >> move: aShip by: anAmountOfCells [
 	board move: aShip by: anAmountOfCells
 ]
 
-{ #category : 'effects' }
-Game >> moveAllShipsExcept: aShip by: anAmountOfCells [
-
-	(ships copyWithout: aShip) do: [ :ship |
-		board move: ship by: anAmountOfCells ]
-]
-
 { #category : 'private' }
 Game >> penalize: aShip [
 
@@ -176,15 +169,18 @@ Game >> play [
 { #category : 'private' }
 Game >> playNextTurn [
 
-	| currentShip |
+	| currentShip landingLocation landingEffect |
 	currentShip := turnManager nextShip.
 	board move: currentShip by: (self rollFor: currentShip).
 	(currentShip winAt: board) ifTrue: [ ^ self finish ].
-	effectManager
-		apply: (board effectOnPosition: currentShip position)
-		to: currentShip
-		in: self.
-	battleManager resolveBattlesOf: currentShip in: self.
+	landingLocation := currentShip location.
+	landingEffect := board effectOnPosition: currentShip position.
+	effectManager apply: landingEffect to: currentShip in: self.
+	(self
+		 shouldFightAfter: landingEffect
+		 movedFrom: landingLocation
+		 to: currentShip location) ifTrue: [
+		battleManager resolveBattlesOf: currentShip in: self ].
 	self finishIfSomeShipWon
 ]
 
@@ -238,9 +234,11 @@ Game >> rollFor: aShip [
 ]
 
 { #category : 'effects' }
-Game >> sendAllShipsToStart [
+Game >> scopeOf: anEffect landedAt: aCell [
 
-	ships do: [ :ship | self sendToStart: ship ]
+	^ (cardManager isReversed: aCell )
+		ifTrue: [ anEffect scope reversed ]
+		ifFalse: [ anEffect  scope]
 ]
 
 { #category : 'effects' }
@@ -288,6 +286,12 @@ Game >> shipsSortedByPosition [
 ]
 
 { #category : 'private' }
+Game >> shouldFightAfter: anEffect movedFrom: aLocation to: anotherLocation [
+
+	^ anEffect allowsBattlesOnItsCell or: [ aLocation ~= anotherLocation ]
+]
+
+{ #category : 'private' }
 Game >> skipNextTurn [
 
 	turnManager nextShip restoreShields
@@ -310,6 +314,14 @@ Game >> topShipNames [
 
 	^ ((self shipsSortedByPosition first: (3 min: ships size)) collect: [
 		   :ship | ship name ]) asOrderedCollection
+]
+
+{ #category : 'card rules' }
+Game >> validateCellExists: aCell [
+
+	(board hasCell: aCell) ifFalse: [
+		^ Error signal:
+			  ('There is no cell number {1} on the board' format: { aCell }) ]
 ]
 
 { #category : 'card rules' }

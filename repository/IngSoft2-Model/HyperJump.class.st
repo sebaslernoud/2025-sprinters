@@ -26,9 +26,15 @@ HyperJump class >> with: distanceToMove [
 ]
 
 { #category : 'playing' }
-HyperJump >> applyTo: aShip in: aGame [
+HyperJump >> affect: aShip in: aGame [
 
-	aGame move: aShip by: (aGame cellsIn: self nextDistance)
+	(self effectFor: aShip) affect: aShip in: aGame
+]
+
+{ #category : 'playing' }
+HyperJump >> effectFor: aShip [
+
+	^ FixedHyperJump of: self nextDistance
 ]
 
 { #category : 'initialization' }

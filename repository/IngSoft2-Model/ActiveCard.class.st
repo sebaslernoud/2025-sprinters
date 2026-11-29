@@ -1,6 +1,9 @@
 Class {
 	#name : 'ActiveCard',
 	#superclass : 'Object',
+	#instVars : [
+		'polarity'
+	],
 	#category : 'IngSoft2-Model',
 	#package : 'IngSoft2-Model'
 }
@@ -17,10 +20,23 @@ ActiveCard >> hasHired: aShip [
 	^ false
 ]
 
+{ #category : 'initialization' }
+ActiveCard >> initialize [
+
+	super initialize.
+	polarity := NormalPolarity new
+]
+
 { #category : 'querying' }
 ActiveCard >> mercenariesOf: aShip [
 
 	^ #(  )
+]
+
+{ #category : 'highlighting' }
+ActiveCard >> reverse [
+
+	polarity := polarity reversed
 ]
 
 { #category : 'querying' }

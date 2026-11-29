@@ -23,13 +23,13 @@ CardManager >> activate: anActiveCard [
 	activeCards add: anActiveCard
 ]
 
-{ #category : 'quering' }
+{ #category : 'querying' }
 CardManager >> activeCards [
 
 	^ activeCards copy
 ]
 
-{ #category : 'quering' }
+{ #category : 'querying' }
 CardManager >> bonusFor: aShip [
 
 	^ activeCards
@@ -75,16 +75,10 @@ CardManager >> initializeWith: aDeck [
 	playedCards := OrderedCollection new
 ]
 
-{ #category : 'quering' }
+{ #category : 'querying' }
 CardManager >> isHired: aShip [
 
 	^ activeCards anySatisfy: [ :activeCard | activeCard hasHired: aShip ]
-]
-
-{ #category : 'quer' }
-CardManager >> isReversed: aCell [
-
-	^ (activeCards count: [ :activeCard | activeCard reversesCell: aCell ]) odd
 ]
 
 { #category : 'playing' }
@@ -95,7 +89,7 @@ CardManager >> lastPlayedCard [
 	^ playedCards last
 ]
 
-{ #category : 'quering' }
+{ #category : 'querying' }
 CardManager >> mercenariesOf: aShip [
 
 	^ activeCards flatCollect: [ :activeCard | activeCard mercenariesOf: aShip ]
@@ -109,6 +103,15 @@ CardManager >> play: aCard by: aShip targeting: aTarget in: aGame [
 	aCard playBy: aShip targeting: aTarget in: aGame.
 	(self handOf: aShip) remove: aCard.
 	aCard registerIn: self
+]
+
+{ #category : 'querying' }
+CardManager >> polarityOfCell: aCell [
+
+	^ (activeCards select: [ :activeCard | activeCard reversesCell: aCell ])
+		  inject: NormalPolarity new
+		  into: [ :cellPolarity :reversePolarity |
+		  reversePolarity invert: cellPolarity ]
 ]
 
 { #category : 'playing' }

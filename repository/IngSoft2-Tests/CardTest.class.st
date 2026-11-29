@@ -1617,3 +1617,59 @@ CardTest >> test073WhenAMercenaryIsReversedThenItIsStillHiredAndNobodyElseCanHir
 				assert: error messageText
 				equals: 'You can not use this ship as a mercenary' ]
 ]
+
+{ #category : 'tests' }
+CardTest >> test074WhenAShipFightsTheHirerOfAReversedMercenaryThenTheMercenaryHelpsTheShip [
+
+	| mercenaryCard reversalCard aGame |
+	mercenaryCard := MercenaryCard new.
+	reversalCard := ReversalCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 3 3 3 2 2 3 5 1 );
+		         cells: 20;
+		         wormHoleBetween: 9 and: 10;
+		         deck: { mercenaryCard. SpeedCard new. reversalCard. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: mercenaryCard targeting: 'ship 2'.
+	aGame playTurn. "ship 1 (H) cae en 4"
+	aGame playTurn. "ship 2 (M) cae en 4: todavia son aliadas, no pelean"
+	aGame ship: 'ship 2' plays: reversalCard targeting: aGame activeCards first.
+	aGame playTurn.
+	"ship 3 (T) cae en 4. Primero pelea contra ship 1 (H): ship 3 saca 2 y M la ayuda con 2: total 4;
+	 ship 1 saca 3 y pierde. Despues pelea contra ship 2 (M): 5 contra 1, y gana otra vez"
+	self assert: (aGame positionOf: 'ship 3') equals: 4.
+	self assert: (aGame shieldsOf: 'ship 3') equals: 3.
+	self assert: (aGame positionOf: 'ship 1') equals: 1.
+	self assert: (aGame shieldsOf: 'ship 1') equals: 2.
+	self assert: (aGame positionOf: 'ship 2') equals: 1.
+	self assert: (aGame shieldsOf: 'ship 2') equals: 2
+]
+
+{ #category : 'tests' }
+CardTest >> test075WhenAShipLosesAgainstAReversedMercenaryFirstThenItDoesNotFightItsHirer [
+
+	| mercenaryCard reversalCard aGame |
+	mercenaryCard := MercenaryCard new.
+	reversalCard := ReversalCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 3 3 3 1 5 );
+		         cells: 20;
+		         wormHoleBetween: 9 and: 10;
+		         deck: { SpeedCard new. SpeedCard new. mercenaryCard. reversalCard. SpeedCard new. SpeedCard new };
+		         build.
+	aGame playTurn. "ship 1 (M) cae en 4"
+	aGame ship: 'ship 2' plays: mercenaryCard targeting: 'ship 1'. "es el turno de ship 2 (H)"
+	aGame playTurn. "ship 2 (H) cae en 4: son aliadas, no pelean"
+	aGame ship: 'ship 2' plays: reversalCard targeting: aGame activeCards first.
+	aGame playTurn.
+	"ship 3 (T) cae en 4. Primero pelea contra ship 1 (M), que se creo antes: 1 contra 5, pierde
+	 y vuelve a la largada. Ya no esta en la celda 4, asi que no pelea contra ship 2 (H)"
+	self assert: (aGame positionOf: 'ship 3') equals: 1.
+	self assert: (aGame shieldsOf: 'ship 3') equals: 2.
+	self assert: (aGame positionOf: 'ship 1') equals: 4.
+	self assert: (aGame shieldsOf: 'ship 1') equals: 3.
+	self assert: (aGame positionOf: 'ship 2') equals: 4.
+	self assert: (aGame shieldsOf: 'ship 2') equals: 3
+]

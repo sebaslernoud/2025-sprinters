@@ -1351,3 +1351,140 @@ CardTest >> test063WhenShipPlaysReversalOnAReversePolarityThenTheCellWorksNormal
 	self assert: (aGame positionOf: 'ship 1') equals: 10.
 	self assert: (aGame positionOf: 'ship 2') equals: 7
 ]
+
+{ #category : 'tests' }
+CardTest >> test064WhenAnAccelerationIsReversedThenEveryShipMovesOneLess [
+
+	| accelerationCard reversalCard aGame |
+	accelerationCard := AccelerationCard new.
+	reversalCard := ReversalCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' );
+		         diceSequence: #( 4 6 );
+		         cells: 20;
+		         wormHoleBetween: 9 and: 10;
+		         deck: { accelerationCard. reversalCard. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: accelerationCard.
+	aGame ship: 'ship 1' plays: reversalCard targeting: aGame activeCards first.
+	aGame playTurn. "ship 1: 1 + 4 - 1 = 4"
+	aGame playTurn. "ship 2: 1 + 6 - 1 = 6"
+	self assert: (aGame positionOf: 'ship 1') equals: 4.
+	self assert: (aGame positionOf: 'ship 2') equals: 6
+]
+
+{ #category : 'tests' }
+CardTest >> test065WhenASpeedIsReversedThenItsTargetRollsOneLessInBattle [
+
+	| speedCard reversalCard aGame |
+	speedCard := SpeedCard new.
+	reversalCard := ReversalCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' );
+		         diceSequence: #( 5 4 3 3 );
+		         cells: 20;
+		         wormHoleBetween: 9 and: 10;
+		         deck: { speedCard. SpeedCard new. reversalCard. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: speedCard targeting: 'ship 1'.
+	aGame ship: 'ship 2' plays: reversalCard targeting: aGame activeCards first.
+	aGame playTurn. "ship 1: 1 + 5 - 1 = 5"
+	aGame playTurn.
+	"ship 2 cae en 5 y pelean: ship 2 saca 3; ship 1 saca 3 - 1 = 2.
+	 Con la Speed normal, ship 1 habria sacado 4 y ganado"
+	self assert: (aGame positionOf: 'ship 1') equals: 1.
+	self assert: (aGame shieldsOf: 'ship 1') equals: 2.
+	self assert: (aGame shieldsOf: 'ship 2') equals: 3
+]
+
+{ #category : 'tests' }
+CardTest >> test066WhenTheTotalRollIsZeroThenTheShipLandsAgainOnItsCellAndGetsItsEffect [
+
+	| effects speedCard accelerationCard firstReversal secondReversal aGame |
+	effects := (1 to: 20) collect: [ :cell | NoEffect new ].
+	effects at: 5 put: CardGiver new.
+	speedCard := SpeedCard new.
+	accelerationCard := AccelerationCard new.
+	firstReversal := ReversalCard new.
+	secondReversal := ReversalCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' );
+		         diceSequence: #( 6 3 2 );
+		         effects: effects;
+		         wormHoleBetween: 9 and: 10;
+		         deck: { speedCard. accelerationCard. firstReversal. secondReversal. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: speedCard targeting: 'ship 1'.
+	aGame ship: 'ship 1' plays: accelerationCard.
+	aGame ship: 'ship 2' plays: firstReversal targeting: aGame activeCards first.
+	aGame ship: 'ship 2' plays: secondReversal targeting: aGame activeCards last.
+	aGame playTurn. "ship 1: 1 + 6 - 2 = 5 (CardGiver): recibe una carta"
+	aGame playTurn. "ship 2: 1 + 3 - 1 = 3"
+	aGame playTurn. "ship 1: 2 - 2 = 0: vuelve a caer en 5 (CardGiver) y recibe otra carta"
+	self assert: (aGame positionOf: 'ship 1') equals: 5.
+	self assert: (aGame cardsOf: 'ship 1') size equals: 2
+]
+
+{ #category : 'tests' }
+CardTest >> test067WhenTheTotalRollIsZeroOnACellWithoutEffectThenTheShipFights [
+
+	| effects speedCard accelerationCard firstReversal secondReversal aGame |
+	effects := (1 to: 20) collect: [ :cell | NoEffect new ].
+	effects at: 6 put: (MoonWalk move: 3).
+	speedCard := SpeedCard new.
+	accelerationCard := AccelerationCard new.
+	firstReversal := ReversalCard new.
+	secondReversal := ReversalCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 3 6 2 5 1 );
+		         effects: effects;
+		         wormHoleBetween: 9 and: 10;
+		         deck: { speedCard. accelerationCard. firstReversal. secondReversal. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: speedCard targeting: 'ship 1'.
+	aGame ship: 'ship 1' plays: accelerationCard.
+	aGame ship: 'ship 2' plays: firstReversal targeting: aGame activeCards first.
+	aGame ship: 'ship 2' plays: secondReversal targeting: aGame activeCards last.
+	aGame playTurn. "ship 1: 1 + 3 - 2 = 2"
+	aGame playTurn.
+	"ship 2: 1 + 6 - 1 = 6 (MoonWalk de 3): ship 1 retrocede a 1, donde esta ship 3.
+	 Fueron movidas por el efecto: no pelean"
+	aGame skipTurn. "ship 3 saltea su turno y se queda en 1"
+	aGame playTurn.
+	"ship 1: 2 - 2 = 0: vuelve a caer en la celda 1, sin efecto, donde esta ship 3, y pelean:
+	 ship 1 saca 5 - 2 = 3; ship 3 saca 1 - 1 = 0"
+	self assert: (aGame positionOf: 'ship 1') equals: 1.
+	self assert: (aGame shieldsOf: 'ship 1') equals: 3.
+	self assert: (aGame shieldsOf: 'ship 3') equals: 2
+]
+
+{ #category : 'tests' }
+CardTest >> test068WhenTheTotalRollIsNegativeThenTheShipGoesBackAndCanLandOnAnEffect [
+
+	| effects speedCard accelerationCard firstReversal secondReversal aGame |
+	effects := (1 to: 20) collect: [ :cell | NoEffect new ].
+	effects at: 20 put: BlackHole new.
+	speedCard := SpeedCard new.
+	accelerationCard := AccelerationCard new.
+	firstReversal := ReversalCard new.
+	secondReversal := ReversalCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' );
+		         diceSequence: #( 22 3 1 );
+		         effects: effects;
+		         wormHoleBetween: 9 and: 10;
+		         laps: 2;
+		         deck: { speedCard. accelerationCard. firstReversal. secondReversal };
+		         build.
+	aGame ship: 'ship 1' plays: speedCard targeting: 'ship 1'.
+	aGame ship: 'ship 1' plays: accelerationCard.
+	aGame ship: 'ship 2' plays: firstReversal targeting: aGame activeCards first.
+	aGame ship: 'ship 2' plays: secondReversal targeting: aGame activeCards last.
+	aGame playTurn. "ship 1: 1 + 22 - 2 = celda 1 de la vuelta 2"
+	aGame playTurn. "ship 2: 1 + 3 - 1 = 3"
+	aGame playTurn.
+	"ship 1: 1 - 2 = -1: retrocede a la celda 20 de la vuelta 1 (BlackHole) y el efecto la lleva a 16"
+	self assert: (aGame positionOf: 'ship 1') equals: 16.
+	self assert: (aGame lapOf: 'ship 1') equals: 1
+]

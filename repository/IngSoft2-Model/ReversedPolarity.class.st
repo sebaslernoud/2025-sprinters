@@ -26,5 +26,5 @@ ReversedPolarity >> scopeFor: anEffect [
 { #category : 'accessing' }
 ReversedPolarity >> signed: aNumber [
 
-	^ aNumber negated
+	^ aNumber negated 
 ]

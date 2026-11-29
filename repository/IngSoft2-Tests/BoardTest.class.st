@@ -237,3 +237,37 @@ BoardTest >> test019WhenCreateBoardWithANonIntegerAmountOfLapsThenRaisesError [
 				assert: error messageText
 				equals: 'Amount of laps must be an integer greater than or equal to one' ]
 ]
+
+{ #category : 'tests' }
+BoardTest >> test020WhenCreateBoardWithZeroLengthThenRaisesError [
+
+	self
+		should: [
+			Board
+				withEffects: (Array new: 10 withAll: NoEffect new)
+				wormHole: (Worm with: 4 and: 9)
+				laps: 1
+				length: (Distance parsecs: 0) ]
+		raise: Error
+		withExceptionDo: [ :error |
+			self
+				assert: error messageText
+				equals: 'Length of the board must be positive' ]
+]
+
+{ #category : 'tests' }
+BoardTest >> test021WhenCreateBoardWithNegativeLengthThenRaisesError [
+
+	self
+		should: [
+			Board
+				withEffects: (Array new: 10 withAll: NoEffect new)
+				wormHole: (Worm with: 4 and: 9)
+				laps: 1
+				length: (Distance lightYear: -30) ]
+		raise: Error
+		withExceptionDo: [ :error |
+			self
+				assert: error messageText
+				equals: 'Length of the board must be positive' ]
+]

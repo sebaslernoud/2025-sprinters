@@ -119,3 +119,14 @@ CardManager >> registerPlayed: aCard [
 
 	playedCards add: aCard
 ]
+
+{ #category : 'playing' }
+CardManager >> reverse: anActiveCard [
+
+	activeCards ifEmpty: [
+		^ Error signal:
+			  'Cannot play reversal card with no active permanent cards' ].
+	(activeCards includes: anActiveCard) ifFalse: [
+		^ Error signal: 'The selected card is not currently active' ].
+	anActiveCard reverse
+]

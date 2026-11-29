@@ -229,6 +229,12 @@ Game >> resolveShip: aShipName plays: aCard targeting: aTarget [
 	self finishIfSomeShipWon
 ]
 
+{ #category : 'card rules' }
+Game >> reverse: anActiveCard [
+
+	cardManager reverse: anActiveCard
+]
+
 { #category : 'battle' }
 Game >> rollFor: aShip [
 

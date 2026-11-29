@@ -1177,3 +1177,177 @@ CardTest >> test055WhenRepeatAfterAReversedEffectWhoseReversePolarityWasCancelle
 	self assert: (aGame positionOf: 'ship 1') equals: 2.
 	self assert: (aGame positionOf: 'ship 3') equals: 1
 ]
+
+{ #category : 'tests' }
+CardTest >> test056WhenShipPlaysReversalOnAnActiveSpeedThenItsTargetMovesOneLess [
+
+	| speedCard reversalCard aGame |
+	speedCard := SpeedCard new.
+	reversalCard := ReversalCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' );
+		         diceSequence: #( 4 );
+		         cells: 20;
+		         wormHoleBetween: 9 and: 10;
+		         deck: { speedCard. reversalCard. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: speedCard targeting: 'ship 1'.
+	aGame ship: 'ship 1' plays: reversalCard targeting: aGame activeCards first.
+	aGame playTurn. "1 + 4 - 1 (Speed invertida) = 4"
+	self assert: (aGame positionOf: 'ship 1') equals: 4.
+	self assert: aGame activeCards size equals: 1
+]
+
+{ #category : 'tests' }
+CardTest >> test057WhenShipPlaysReversalAndThereAreNoActiveCardsThenRaiseError [
+
+	| reversalCard aGame |
+	reversalCard := ReversalCard new.
+	aGame := GameBuilder new
+		         deck: { reversalCard. SpeedCard new };
+		         build.
+	self
+		should: [ aGame ship: 'ship 1' plays: reversalCard ]
+		raise: Error
+		withExceptionDo: [ :error |
+			self
+				assert: error messageText
+				equals: 'Cannot play reversal card with no active permanent cards' ]
+]
+
+{ #category : 'tests' }
+CardTest >> test058WhenShipPlaysReversalOnACardThatIsNotActiveThenRaiseError [
+
+	| speedCard accelerationCard cancellationCard reversalCard aGame cancelledSpeed |
+	speedCard := SpeedCard new.
+	accelerationCard := AccelerationCard new.
+	cancellationCard := CancellationCard new.
+	reversalCard := ReversalCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' );
+		         deck: { speedCard. accelerationCard. cancellationCard. reversalCard };
+		         build.
+	aGame ship: 'ship 1' plays: speedCard targeting: 'ship 1'.
+	aGame ship: 'ship 1' plays: accelerationCard.
+	cancelledSpeed := aGame activeCards first.
+	aGame ship: 'ship 2' plays: cancellationCard targeting: cancelledSpeed.
+	self
+		should: [ aGame ship: 'ship 2' plays: reversalCard targeting: cancelledSpeed ]
+		raise: Error
+		withExceptionDo: [ :error |
+			self
+				assert: error messageText
+				equals: 'The selected card is not currently active' ]
+]
+
+{ #category : 'tests' }
+CardTest >> test059WhenTwoReversalsArePlayedOnTheSameCardThenItWorksNormallyAgain [
+
+	| speedCard firstReversal secondReversal aGame |
+	speedCard := SpeedCard new.
+	firstReversal := ReversalCard new.
+	secondReversal := ReversalCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' );
+		         diceSequence: #( 4 );
+		         cells: 20;
+		         wormHoleBetween: 9 and: 10;
+		         deck: { speedCard. firstReversal. secondReversal. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: speedCard targeting: 'ship 1'.
+	aGame ship: 'ship 1' plays: firstReversal targeting: aGame activeCards first.
+	aGame ship: 'ship 2' plays: secondReversal targeting: aGame activeCards first.
+	aGame playTurn. "la Speed volvio a ser normal: 1 + 4 + 1 = 6"
+	self assert: (aGame positionOf: 'ship 1') equals: 6
+]
+
+{ #category : 'tests' }
+CardTest >> test060WhenRedoReplaysAReversalOnTheSameCardThenItWorksNormallyAgain [
+
+	| speedCard reversalCard redoCard aGame |
+	speedCard := SpeedCard new.
+	reversalCard := ReversalCard new.
+	redoCard := RedoCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' );
+		         diceSequence: #( 4 );
+		         cells: 20;
+		         wormHoleBetween: 9 and: 10;
+		         deck: { speedCard. reversalCard. redoCard. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: speedCard targeting: 'ship 1'.
+	aGame ship: 'ship 1' plays: reversalCard targeting: aGame activeCards first.
+	aGame ship: 'ship 2' plays: redoCard targeting: aGame activeCards first.
+	aGame playTurn. "el Redo invirtio otra vez la Speed: 1 + 4 + 1 = 6"
+	self assert: (aGame positionOf: 'ship 1') equals: 6
+]
+
+{ #category : 'tests' }
+CardTest >> test061WhenRedoReplaysAReversalOnAnotherCardThenThatCardIsReversed [
+
+	| speedCard accelerationCard reversalCard redoCard aGame |
+	speedCard := SpeedCard new.
+	accelerationCard := AccelerationCard new.
+	reversalCard := ReversalCard new.
+	redoCard := RedoCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' );
+		         diceSequence: #( 4 );
+		         cells: 20;
+		         wormHoleBetween: 9 and: 10;
+		         deck: { speedCard. accelerationCard. reversalCard. redoCard };
+		         build.
+	aGame ship: 'ship 1' plays: speedCard targeting: 'ship 1'.
+	aGame ship: 'ship 1' plays: accelerationCard.
+	aGame ship: 'ship 2' plays: reversalCard targeting: aGame activeCards first. "invierte la Speed"
+	aGame ship: 'ship 2' plays: redoCard targeting: aGame activeCards last. "invierte la Acceleration"
+	aGame playTurn. "1 + 4 - 1 (Speed invertida) - 1 (Acceleration invertida) = 3"
+	self assert: (aGame positionOf: 'ship 1') equals: 3
+]
+
+{ #category : 'tests' }
+CardTest >> test062WhenAReversedCardIsCancelledThenItLeavesTheGameLikeANormalOne [
+
+	| speedCard reversalCard cancellationCard aGame |
+	speedCard := SpeedCard new.
+	reversalCard := ReversalCard new.
+	cancellationCard := CancellationCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' );
+		         diceSequence: #( 4 );
+		         cells: 20;
+		         wormHoleBetween: 9 and: 10;
+		         deck: { speedCard. reversalCard. cancellationCard. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: speedCard targeting: 'ship 1'.
+	aGame ship: 'ship 1' plays: reversalCard targeting: aGame activeCards first.
+	aGame ship: 'ship 2' plays: cancellationCard targeting: aGame activeCards first.
+	aGame playTurn. "sin Speed: 1 + 4 = 5"
+	self assert: (aGame positionOf: 'ship 1') equals: 5.
+	self assert: aGame activeCards isEmpty
+]
+
+{ #category : 'tests' }
+CardTest >> test063WhenShipPlaysReversalOnAReversePolarityThenTheCellWorksNormallyAgain [
+
+	| effects reversePolarityCard reversalCard aGame |
+	effects := (1 to: 20) collect: [ :cell | NoEffect new ].
+	effects at: 5 put: BlackHole new.
+	reversePolarityCard := ReversePolarityCard new.
+	reversalCard := ReversalCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 9 6 4 );
+		         effects: effects;
+		         wormHoleBetween: 19 and: 20;
+		         deck: { reversePolarityCard. reversalCard. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: reversePolarityCard targeting: 5.
+	aGame ship: 'ship 1' plays: reversalCard targeting: aGame activeCards first.
+	aGame playTurn. "ship 1 cae en 10"
+	aGame playTurn. "ship 2 cae en 7"
+	aGame playTurn. "ship 3 cae en 5: la Reverse Polarity esta invertida, el BlackHole funciona normal"
+	self assert: (aGame positionOf: 'ship 3') equals: 1.
+	self assert: (aGame positionOf: 'ship 1') equals: 10.
+	self assert: (aGame positionOf: 'ship 2') equals: 7
+]

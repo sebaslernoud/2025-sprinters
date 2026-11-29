@@ -12,6 +12,8 @@ Class {
 { #category : 'instance ' }
 ActiveMercenary class >> hiredBy: aShip mercenary: anotherShip [
 
+	aShip == anotherShip ifTrue: [
+		^ Error signal: 'A ship can not hire itself as a mercenary' ].
 	^ self new initializeHiredBy: aShip mercenary: anotherShip
 ]
 

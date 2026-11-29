@@ -1673,3 +1673,49 @@ CardTest >> test075WhenAShipLosesAgainstAReversedMercenaryFirstThenItDoesNotFigh
 	self assert: (aGame positionOf: 'ship 2') equals: 4.
 	self assert: (aGame shieldsOf: 'ship 2') equals: 3
 ]
+
+{ #category : 'tests' }
+CardTest >> test076WhenAShipTriesToHireItselfAsMercenaryThenRaisesError [
+
+	| mercenaryCard aGame |
+	mercenaryCard := MercenaryCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' );
+		         diceSequence: #( 1 2 );
+		         wormHoleBetween: 9 and: 10;
+		         deck: { mercenaryCard. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	self
+		should: [ aGame ship: 'ship 1' plays: mercenaryCard targeting: 'ship 1' ]
+		raise: Error
+		withExceptionDo: [ :error |
+			self
+				assert: error messageText
+				equals: 'A ship can not hire itself as a mercenary' ].
+	self assert: aGame activeCards isEmpty.
+	self assert: ((aGame cardsOf: 'ship 1') includes: mercenaryCard)
+]
+
+{ #category : 'tests' }
+CardTest >> test077WhenAShipRedoesAMercenaryTargetingItselfThenRaisesError [
+
+	| mercenaryCard redoCard aGame |
+	mercenaryCard := MercenaryCard new.
+	redoCard := RedoCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 1 2 );
+		         wormHoleBetween: 9 and: 10;
+		         deck: { mercenaryCard. SpeedCard new. redoCard. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: mercenaryCard targeting: 'ship 3'.
+	aGame playTurn. "ship 1 cae en 2; ahora es el turno de ship 2"
+	self
+		should: [ aGame ship: 'ship 2' plays: redoCard targeting: 'ship 2' ]
+		raise: Error
+		withExceptionDo: [ :error |
+			self
+				assert: error messageText
+				equals: 'A ship can not hire itself as a mercenary' ].
+	self assert: aGame activeCards size equals: 1
+]

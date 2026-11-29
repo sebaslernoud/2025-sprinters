@@ -45,7 +45,7 @@ Finished >> skipTurnOf: aGame [
 ]
 
 { #category : 'playing' }
-Finished >> winnerOf: aGame [
+Finished >> winnersOf: aGame [
 
-	^ aGame leaderName
+	^ aGame finishedShipNames
 ]

@@ -44,7 +44,7 @@ Started >> skipTurnOf: aGame [
 ]
 
 { #category : 'playing' }
-Started >> winnerOf: aGame [
+Started >> winnersOf: aGame [
 
 	^ Error signal: 'The game is not finished, so it hasn´t a winner yet'
 ]

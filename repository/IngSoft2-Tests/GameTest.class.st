@@ -14,7 +14,7 @@ GameTest >> test000WhenPlayGameThenWinnerShowWinnerIsNotNill [
 		         dice: { Dice with: 5 };
 		         build.
 	aGame play.
-	self assert: aGame winner isNotNil
+	self assert: aGame winners isNotEmpty 
 ]
 
 { #category : 'tests' }
@@ -26,7 +26,7 @@ GameTest >> test002WhenPlayGameWithOneShipThenReturnWinner [
 		         dice: { Dice with: 5 };
 		         build.
 	aGame play.
-	self assert: aGame winner equals: 'shipOne'
+	self assert: aGame winners equals: #( 'shipOne' )
 ]
 
 { #category : 'tests' }
@@ -261,7 +261,7 @@ GameTest >> test017WhenGameIsCreatedThenAShipFromCollectionWins [
 		         laps: 3;
 		         build.
 	aGame play.
-	self assert: (shipNames includes: aGame winner)
+	self assert: (shipNames includesAll: aGame winners)
 ]
 
 { #category : 'tests' }
@@ -273,7 +273,7 @@ GameTest >> test018WhenShipReachesTheFinishThenItWinsEvenIfTheCellHasAnEffect [
 		         allCellsWith: BlackHole new;
 		         build.
 	aGame playTurn. "1 + 9 = 10: llega a la meta y no se aplica el BlackHole"
-	self assert: aGame winner equals: 'ship 1'.
+	self assert: aGame winners equals: #('ship 1').
 	self assert: (aGame positionOf: 'ship 1') equals: 10
 ]
 
@@ -363,7 +363,7 @@ GameTest >> test022WhenAFullGameIsPlayedThenCardsEffectsBattlesAndLapsWorkTogeth
 	 T4 ship 2: 7 + 6 = celda 3 de la vuelta 2 (HyperSpaceJump) -> celda 7, le quedan 2 escudos
 	 T5 ship 1: 2 + 1 + Speed = 4 (wormhole) -> 8
 	 T6 ship 2: celda 7 + 3 = celda 10 de la vuelta 2: llega a la meta y gana"
-	self assert: aGame winner equals: 'ship 2'.
+	self assert: aGame winners equals: #('ship 2').
 	self
 		assert: aGame ranking
 		equals: (OrderedCollection withAll: #( 'ship 2' 'ship 1' )).
@@ -407,7 +407,7 @@ GameTest >> test023WhenAFullGameIsPlayedThenEveryKindOfEffectIsApplied [
 	 T7 ship 1: cae en 3 (NoEffect)
 	 T8 ship 2: cae en la celda 5 de la vuelta 2 (Worm) -> celda 11 de la vuelta 2
 	 T9 ship 1: 3 + 21 = celda 12 de la vuelta 2: llega a la meta y gana"
-	self assert: aGame winner equals: 'ship 1'.
+	self assert: aGame winners equals: #('ship 1').
 	self
 		assert: aGame ranking
 		equals: (OrderedCollection withAll: #( 'ship 1' 'ship 2' )).
@@ -459,7 +459,7 @@ GameTest >> test024WhenAFullGameIsPlayedThenEveryKindOfCardIsUsed [
 	aGame ship: 'ship 3' plays: repeatCard targeting: 'ship 2'.
 	"el Repeat aplica el ultimo efecto (BlackHole) a ship 2: de 6 a 2"
 	aGame playTurn. "ship 2: 2 + 9 + 1 (Acceleration) = 12: llega a la meta y gana"
-	self assert: aGame winner equals: 'ship 2'.
+	self assert: aGame winners equals: #('ship 2').
 	self
 		assert: aGame ranking
 		equals: (OrderedCollection withAll: #( 'ship 2' 'ship 1' 'ship 3' )).
@@ -472,4 +472,75 @@ GameTest >> test024WhenAFullGameIsPlayedThenEveryKindOfCardIsUsed [
 	self assert: (aGame cardsOf: 'ship 1') isEmpty.
 	self assert: (aGame cardsOf: 'ship 2') isEmpty.
 	self assert: (aGame cardsOf: 'ship 3') isEmpty
+]
+
+{ #category : 'tests' }
+GameTest >> test025WhenAReversedEffectTakesAnotherShipToTheFinishThenThatShipWins [
+
+	| effects reversePolarityCard aGame |
+	effects := (1 to: 20) collect: [ :cell | NoEffect new ].
+	effects at: 5 put: HyperSpaceJump new.
+	reversePolarityCard := ReversePolarityCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' );
+		         diceSequence: #( 15 4 );
+		         effects: effects;
+		         wormHoleBetween: 9 and: 10;
+		         deck: { reversePolarityCard. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: reversePolarityCard targeting: 5.
+	aGame playTurn. "ship 1 cae en 16"
+	aGame playTurn. "ship 2 cae en 5 (HyperSpaceJump invertido): ship 1 avanza 4 y llega a la meta"
+	self assert: aGame winners equals: #( 'ship 1' ).
+	self assert: (aGame positionOf: 'ship 2') equals: 5
+]
+
+{ #category : 'tests' }
+GameTest >> test026WhenTwoShipsReachTheFinishAtTheSameTimeThenBothWin [
+
+	| effects reversePolarityCard aGame |
+	effects := (1 to: 20) collect: [ :cell | NoEffect new ].
+	effects at: 5 put: HyperSpaceJump new.
+	reversePolarityCard := ReversePolarityCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 15 16 4 );
+		         effects: effects;
+		         wormHoleBetween: 9 and: 10;
+		         deck: { reversePolarityCard. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: reversePolarityCard targeting: 5.
+	aGame playTurn. "ship 1 cae en 16"
+	aGame playTurn. "ship 2 cae en 17"
+	aGame playTurn.
+	"ship 3 cae en 5 (HyperSpaceJump invertido): ship 1 pasa de 16 a 20 y ship 2 de 17 a 21,
+	 que queda en la meta (20). Llegan las dos juntas"
+	self assert: aGame winners equals: #( 'ship 1' 'ship 2' )
+]
+
+{ #category : 'tests' }
+GameTest >> test027WhenARepeatTakesAShipToTheFinishThenTheGameEndsImmediately [
+
+	| effects repeatCard aGame |
+	effects := (1 to: 20) collect: [ :cell | NoEffect new ].
+	effects at: 5 put: HyperSpaceJump new.
+	repeatCard := RepeatCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' );
+		         diceSequence: #( 15 4 );
+		         effects: effects;
+		         wormHoleBetween: 9 and: 10;
+		         deck: { repeatCard. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame playTurn. "ship 1 cae en 16"
+	aGame playTurn. "ship 2 cae en 5 (HyperSpaceJump): avanza a 9"
+	aGame ship: 'ship 1' plays: repeatCard targeting: 'ship 1'. "se repite el HyperSpaceJump: ship 1 llega a la meta"
+	self assert: aGame winners equals: #( 'ship 1' ).
+	self
+		should: [ aGame playTurn ]
+		raise: Error
+		withExceptionDo: [ :error |
+			self
+				assert: error messageText
+				equals: 'The game has already been played, you can not play any more.' ]
 ]

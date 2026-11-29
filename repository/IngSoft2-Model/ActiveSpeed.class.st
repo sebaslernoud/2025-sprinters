@@ -17,9 +17,9 @@ ActiveSpeed class >> on: aShip [
 { #category : 'querying' }
 ActiveSpeed >> bonusFor: aShip [
 
-	^ aShip == target
-		  ifTrue: [ 1 ]
-		  ifFalse: [ 0 ]
+	^ polarity signed: (aShip == target
+			   ifTrue: [ 1 ]
+			   ifFalse: [ 0 ])
 ]
 
 { #category : 'initialization' }

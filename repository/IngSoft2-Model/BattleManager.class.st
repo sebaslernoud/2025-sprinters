@@ -6,19 +6,20 @@ Class {
 }
 
 { #category : 'private' }
-BattleManager >> battleRollOf: aShip in: aGame [
+BattleManager >> battleRollOf: aShip against: anOpponent in: aGame [
 
-	^ (aGame mercenariesOf: aShip)
+	^ (aGame helpersOf: aShip against: anOpponent)
 		  inject: (aGame rollFor: aShip)
-		  into: [ :total :mercenary | total + (aGame rollFor: mercenary) ]
+		  into: [ :total :helper | total + (aGame rollFor: helper) ]
 ]
 
 { #category : 'private' }
-BattleManager >> defeat: aShip in: aGame [
+BattleManager >> defeat: aShip by: aWinner in: aGame [
 
 	aGame sendToStart: aShip.
 	aGame damage: aShip.
-	(aGame mercenariesOf: aShip) do: [ :mercenary | aGame damage: mercenary ]
+	(aGame helpersOf: aShip against: aWinner) do: [ :helper |
+		aGame damage: helper ]
 ]
 
 { #category : 'playing' }
@@ -26,14 +27,12 @@ BattleManager >> fightBetween: shipA and: shipB in: aGame [
 
 	| resultA resultB |
 	[
-	resultA := self battleRollOf: shipA in: aGame.
-	resultB := self battleRollOf: shipB in: aGame.
+	resultA := self battleRollOf: shipA against: shipB in: aGame.
+	resultB := self battleRollOf: shipB against: shipA in: aGame.
 	resultA = resultB ] whileTrue.
-	self
-		defeat: (resultA > resultB
-				 ifTrue: [ shipB ]
-				 ifFalse: [ shipA ])
-		in: aGame
+	resultA > resultB
+		ifTrue: [ self defeat: shipB by: shipA in: aGame ]
+		ifFalse: [ self defeat: shipA by: shipB in: aGame ]
 ]
 
 { #category : 'playing' }

@@ -23,13 +23,13 @@ CardManager >> activate: anActiveCard [
 	activeCards add: anActiveCard
 ]
 
-{ #category : 'quering' }
+{ #category : 'querying' }
 CardManager >> activeCards [
 
 	^ activeCards copy
 ]
 
-{ #category : 'quering' }
+{ #category : 'querying' }
 CardManager >> bonusFor: aShip [
 
 	^ activeCards
@@ -66,6 +66,13 @@ CardManager >> handOf: aShip [
 	^ hands at: aShip ifAbsentPut: [ OrderedCollection new ]
 ]
 
+{ #category : 'querying' }
+CardManager >> helpersOf: aShip against: anOpponent [
+
+	^ activeCards flatCollect: [ :activeCard |
+		  activeCard helpersOf: aShip against: anOpponent ]
+]
+
 { #category : 'initialization' }
 CardManager >> initializeWith: aDeck [
 
@@ -75,16 +82,10 @@ CardManager >> initializeWith: aDeck [
 	playedCards := OrderedCollection new
 ]
 
-{ #category : 'quering' }
+{ #category : 'querying' }
 CardManager >> isHired: aShip [
 
 	^ activeCards anySatisfy: [ :activeCard | activeCard hasHired: aShip ]
-]
-
-{ #category : 'quer' }
-CardManager >> isReversed: aCell [
-
-	^ (activeCards count: [ :activeCard | activeCard reversesCell: aCell ]) odd
 ]
 
 { #category : 'playing' }
@@ -95,7 +96,7 @@ CardManager >> lastPlayedCard [
 	^ playedCards last
 ]
 
-{ #category : 'quering' }
+{ #category : 'querying' }
 CardManager >> mercenariesOf: aShip [
 
 	^ activeCards flatCollect: [ :activeCard | activeCard mercenariesOf: aShip ]
@@ -111,8 +112,28 @@ CardManager >> play: aCard by: aShip targeting: aTarget in: aGame [
 	aCard registerIn: self
 ]
 
+{ #category : 'querying' }
+CardManager >> polarityOfCell: aCell [
+
+	^ (activeCards select: [ :activeCard | activeCard reversesCell: aCell ])
+		  inject: NormalPolarity new
+		  into: [ :cellPolarity :reversePolarity |
+		  reversePolarity invert: cellPolarity ]
+]
+
 { #category : 'playing' }
 CardManager >> registerPlayed: aCard [
 
 	playedCards add: aCard
+]
+
+{ #category : 'playing' }
+CardManager >> reverse: anActiveCard [
+
+	activeCards ifEmpty: [
+		^ Error signal:
+			  'Cannot play reversal card with no active permanent cards' ].
+	(activeCards includes: anActiveCard) ifFalse: [
+		^ Error signal: 'The selected card is not currently active' ].
+	anActiveCard reverse
 ]

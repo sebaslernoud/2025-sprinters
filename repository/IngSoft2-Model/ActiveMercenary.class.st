@@ -21,6 +21,15 @@ ActiveMercenary >> hasHired: aShip [
 	^ mercenary == aShip
 ]
 
+{ #category : 'querying' }
+ActiveMercenary >> helpersOf: aShip against: anOpponent [
+
+	^ (mercenary ~~ aShip and: [
+		   polarity isOnTheSideOf: aShip against: anOpponent hiredBy: hirer ])
+		  ifTrue: [ { mercenary } ]
+		  ifFalse: [ #(  ) ]
+]
+
 { #category : 'initialization' }
 ActiveMercenary >> initializeHiredBy: aShip mercenary: anotherShip [
 
@@ -31,7 +40,7 @@ ActiveMercenary >> initializeHiredBy: aShip mercenary: anotherShip [
 { #category : 'querying' }
 ActiveMercenary >> mercenariesOf: aShip [
 
-	^ aShip == hirer
-		  ifTrue: [ { mercenary } ]
-		  ifFalse: [ #(  ) ]
+	^ polarity allies: (aShip == hirer
+			   ifTrue: [ { mercenary } ]
+			   ifFalse: [ #(  ) ])
 ]

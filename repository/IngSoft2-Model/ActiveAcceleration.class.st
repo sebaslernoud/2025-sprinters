@@ -8,5 +8,5 @@ Class {
 { #category : 'querying' }
 ActiveAcceleration >> bonusFor: aShip [
 
-	^ 1
+	^ polarity signed: 1
 ]

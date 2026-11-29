@@ -21,6 +21,12 @@ ActiveReversePolarity >> initializeOn: aCell [
 ]
 
 { #category : 'querying' }
+ActiveReversePolarity >> invert: aCellPolarity [
+
+	^ polarity invert: aCellPolarity
+]
+
+{ #category : 'querying' }
 ActiveReversePolarity >> reversesCell: aCell [
 
 	^ cell = aCell

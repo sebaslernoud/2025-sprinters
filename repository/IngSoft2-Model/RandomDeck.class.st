@@ -8,6 +8,6 @@ Class {
 { #category : 'drawing' }
 RandomDeck >> draw [
 
-	^ { SpeedCard. AccelerationCard. MercenaryCard. CancellationCard. RedoCard. RepeatCard. ReversePolarityCard }
+	^ { SpeedCard. AccelerationCard. MercenaryCard. CancellationCard. RedoCard. RepeatCard. ReversePolarityCard. ReversalCard }
 		  atRandom new
 ]

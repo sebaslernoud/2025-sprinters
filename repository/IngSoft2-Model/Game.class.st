@@ -110,6 +110,12 @@ Game >> giveCardTo: aShip [
 	cardManager giveCardTo: aShip
 ]
 
+{ #category : 'battle' }
+Game >> helpersOf: aShip against: anOpponent [
+
+	^ cardManager helpersOf: aShip against: anOpponent
+]
+
 { #category : 'initialization' }
 Game >> initializeWith: aBoard using: aDiceBucket andShipsNamed: shipNames deck: aDeck [
 
@@ -229,6 +235,12 @@ Game >> resolveShip: aShipName plays: aCard targeting: aTarget [
 	self finishIfSomeShipWon
 ]
 
+{ #category : 'card rules' }
+Game >> reverse: anActiveCard [
+
+	cardManager reverse: anActiveCard
+]
+
 { #category : 'battle' }
 Game >> rollFor: aShip [
 
@@ -238,9 +250,7 @@ Game >> rollFor: aShip [
 { #category : 'effects' }
 Game >> scopeOf: anEffect landedAt: aCell [
 
-	^ (cardManager isReversed: aCell )
-		ifTrue: [ anEffect scope reversed ]
-		ifFalse: [ anEffect  scope]
+	^ (cardManager polarityOfCell: aCell) scopeFor: anEffect
 ]
 
 { #category : 'effects' }

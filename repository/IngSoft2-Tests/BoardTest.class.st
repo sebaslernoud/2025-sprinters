@@ -186,3 +186,54 @@ BoardTest >> test016WhenShipMovesBackwardsBeforeTheStartThenItStaysOnTheFirstCel
 	self assert: aShip position equals: 1.
 	self assert: aShip laps equals: 1
 ]
+
+{ #category : 'tests' }
+BoardTest >> test017WhenCreateBoardWithZeroLapsThenRaisesError [
+
+	self
+		should: [
+			Board
+				withEffects: (Array new: 10 withAll: NoEffect new)
+				wormHole: (Worm with: 4 and: 9)
+				laps: 0
+				length: (Distance parsecs: 20) ]
+		raise: Error
+		withExceptionDo: [ :error |
+			self
+				assert: error messageText
+				equals: 'Amount of laps must be an integer greater than or equal to one' ]
+]
+
+{ #category : 'tests' }
+BoardTest >> test018WhenCreateBoardWithNegativeLapsThenRaisesError [
+
+	self
+		should: [
+			Board
+				withEffects: (Array new: 10 withAll: NoEffect new)
+				wormHole: (Worm with: 4 and: 9)
+				laps: -2
+				length: (Distance parsecs: 20) ]
+		raise: Error
+		withExceptionDo: [ :error |
+			self
+				assert: error messageText
+				equals: 'Amount of laps must be an integer greater than or equal to one' ]
+]
+
+{ #category : 'tests' }
+BoardTest >> test019WhenCreateBoardWithANonIntegerAmountOfLapsThenRaisesError [
+
+	self
+		should: [
+			Board
+				withEffects: (Array new: 10 withAll: NoEffect new)
+				wormHole: (Worm with: 4 and: 9)
+				laps: 1.5
+				length: (Distance parsecs: 20) ]
+		raise: Error
+		withExceptionDo: [ :error |
+			self
+				assert: error messageText
+				equals: 'Amount of laps must be an integer greater than or equal to one' ]
+]

@@ -80,7 +80,7 @@ GameTest >> test006WhenCreateGamewithEmptyShipsThenRaiseError [
 		should: [
 			GameBuilder new
 				shipsNamed: #(  );
-				laps: 0;
+				laps: 1;
 				build ]
 		raise: Error
 		withExceptionDo: [ :error |

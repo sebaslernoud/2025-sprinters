@@ -5,10 +5,22 @@ Class {
 	#package : 'IngSoft2-Model'
 }
 
+{ #category : 'as yet unclassified' }
+ReversedPolarity >> allies: aCollectionOfShips [
+
+	^ #(  )
+]
+
 { #category : 'transformation' }
 ReversedPolarity >> invert: aPolarity [
 
 	^ aPolarity
+]
+
+{ #category : 'testing' }
+ReversedPolarity >> isOnTheSideOf: aShip against: anOpponent hiredBy: aHirer [
+
+	^ anOpponent == aHirer
 ]
 
 { #category : 'converting' }

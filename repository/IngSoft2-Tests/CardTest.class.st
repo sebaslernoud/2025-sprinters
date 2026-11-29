@@ -1488,3 +1488,132 @@ CardTest >> test068WhenTheTotalRollIsNegativeThenTheShipGoesBackAndCanLandOnAnEf
 	self assert: (aGame positionOf: 'ship 1') equals: 16.
 	self assert: (aGame lapOf: 'ship 1') equals: 1
 ]
+
+{ #category : 'tests' }
+CardTest >> test069WhenAMercenaryIsReversedThenItHelpsTheRivalOfItsHirer [
+
+	| mercenaryCard reversalCard aGame |
+	mercenaryCard := MercenaryCard new.
+	reversalCard := ReversalCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 2 3 2 3 2 4 );
+		         cells: 20;
+		         wormHoleBetween: 9 and: 10;
+		         deck: { mercenaryCard. SpeedCard new. reversalCard. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: mercenaryCard targeting: 'ship 2'.
+	aGame ship: 'ship 2' plays: reversalCard targeting: aGame activeCards first.
+	aGame playTurn. "ship 1 cae en 3"
+	aGame playTurn. "ship 2 cae en 4"
+	aGame playTurn.
+	"ship 3 cae en 3 y pelea con ship 1: ship 3 saca 3 y la mercenaria invertida de ship 1 la ayuda con 2: total 5.
+	 ship 1 saca 4 y pierde. La mercenaria ayudo a la ganadora: no pierde escudos"
+	self assert: (aGame positionOf: 'ship 1') equals: 1.
+	self assert: (aGame shieldsOf: 'ship 1') equals: 2.
+	self assert: (aGame shieldsOf: 'ship 2') equals: 3.
+	self assert: (aGame shieldsOf: 'ship 3') equals: 3
+]
+
+{ #category : 'tests' }
+CardTest >> test070WhenAMercenaryIsReversedThenItIsNoLongerAnAllyAndItsRollCountsOnce [
+
+	| mercenaryCard reversalCard aGame |
+	mercenaryCard := MercenaryCard new.
+	reversalCard := ReversalCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' );
+		         diceSequence: #( 4 4 2 3 5 );
+		         cells: 20;
+		         wormHoleBetween: 9 and: 10;
+		         deck: { mercenaryCard. SpeedCard new. reversalCard. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: mercenaryCard targeting: 'ship 2'.
+	aGame ship: 'ship 2' plays: reversalCard targeting: aGame activeCards first.
+	aGame playTurn. "ship 1 cae en 5"
+	aGame playTurn.
+	"ship 2 cae en 5: ya no son aliadas, pelean. ship 2 saca 2 (su tirada cuenta una sola vez,
+	 aunque sea la mercenaria invertida de su rival); ship 1 saca 3 y gana"
+	self assert: (aGame positionOf: 'ship 2') equals: 1.
+	self assert: (aGame shieldsOf: 'ship 2') equals: 2.
+	self assert: (aGame positionOf: 'ship 1') equals: 5.
+	self assert: (aGame shieldsOf: 'ship 1') equals: 3
+]
+
+{ #category : 'tests' }
+CardTest >> test071WhenTheRivalHelpedByAReversedMercenaryLosesThenTheMercenaryAlsoLosesAShield [
+
+	| mercenaryCard reversalCard aGame |
+	mercenaryCard := MercenaryCard new.
+	reversalCard := ReversalCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 2 3 2 1 1 5 );
+		         cells: 20;
+		         wormHoleBetween: 9 and: 10;
+		         deck: { mercenaryCard. SpeedCard new. reversalCard. SpeedCard new. SpeedCard new. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: mercenaryCard targeting: 'ship 2'.
+	aGame ship: 'ship 2' plays: reversalCard targeting: aGame activeCards first.
+	aGame playTurn. "ship 1 cae en 3"
+	aGame playTurn. "ship 2 cae en 4"
+	aGame playTurn.
+	"ship 3 cae en 3 y pelea con ship 1: ship 3 saca 1 + 1 de la mercenaria invertida = 2; ship 1 saca 5.
+	 Pierde ship 3, y la mercenaria que la ayudo tambien pierde un escudo"
+	self assert: (aGame positionOf: 'ship 3') equals: 1.
+	self assert: (aGame shieldsOf: 'ship 3') equals: 2.
+	self assert: (aGame shieldsOf: 'ship 2') equals: 2.
+	self assert: (aGame shieldsOf: 'ship 1') equals: 3
+]
+
+{ #category : 'tests' }
+CardTest >> test072WhenAMercenaryIsReversedTwiceThenItIsAnAllyAgain [
+
+	| mercenaryCard firstReversal secondReversal aGame |
+	mercenaryCard := MercenaryCard new.
+	firstReversal := ReversalCard new.
+	secondReversal := ReversalCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' );
+		         diceSequence: #( 4 4 5 2 );
+		         cells: 20;
+		         wormHoleBetween: 9 and: 10;
+		         deck: { mercenaryCard. firstReversal. secondReversal. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: mercenaryCard targeting: 'ship 2'.
+	aGame ship: 'ship 1' plays: firstReversal targeting: aGame activeCards first.
+	aGame ship: 'ship 2' plays: secondReversal targeting: aGame activeCards first.
+	aGame playTurn. "ship 1 cae en 5"
+	aGame playTurn. "ship 2 cae en 5: la mercenaria volvio a ser normal, son aliadas y no pelean"
+	self assert: (aGame positionOf: 'ship 1') equals: 5.
+	self assert: (aGame positionOf: 'ship 2') equals: 5.
+	self assert: (aGame shieldsOf: 'ship 1') equals: 3.
+	self assert: (aGame shieldsOf: 'ship 2') equals: 3
+]
+
+{ #category : 'tests' }
+CardTest >> test073WhenAMercenaryIsReversedThenItIsStillHiredAndNobodyElseCanHireIt [
+
+	| firstMercenaryCard reversalCard secondMercenaryCard aGame |
+	firstMercenaryCard := MercenaryCard new.
+	reversalCard := ReversalCard new.
+	secondMercenaryCard := MercenaryCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 1 2 );
+		         cells: 20;
+		         wormHoleBetween: 9 and: 10;
+		         deck: { firstMercenaryCard. SpeedCard new. reversalCard. SpeedCard new. secondMercenaryCard. SpeedCard new };
+		         build.
+	aGame ship: 'ship 1' plays: firstMercenaryCard targeting: 'ship 2'.
+	aGame ship: 'ship 2' plays: reversalCard targeting: aGame activeCards first.
+	aGame playTurn. "ship 1 cae en 2"
+	aGame playTurn. "ship 2 cae en 3"
+	self
+		should: [ aGame ship: 'ship 3' plays: secondMercenaryCard targeting: 'ship 2' ]
+		raise: Error
+		withExceptionDo: [ :error |
+			self
+				assert: error messageText
+				equals: 'You can not use this ship as a mercenary' ]
+]

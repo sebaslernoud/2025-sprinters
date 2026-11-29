@@ -66,6 +66,13 @@ CardManager >> handOf: aShip [
 	^ hands at: aShip ifAbsentPut: [ OrderedCollection new ]
 ]
 
+{ #category : 'querying' }
+CardManager >> helpersOf: aShip against: anOpponent [
+
+	^ activeCards flatCollect: [ :activeCard |
+		  activeCard helpersOf: aShip against: anOpponent ]
+]
+
 { #category : 'initialization' }
 CardManager >> initializeWith: aDeck [
 

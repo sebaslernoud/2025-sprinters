@@ -5,8 +5,20 @@ Class {
 	#package : 'IngSoft2-Model'
 }
 
+{ #category : 'as yet unclassified' }
+Polarity >> allies: aCollectionOfShips [
+
+	self subclassResponsibility
+]
+
 { #category : 'transformation' }
 Polarity >> invert: aPolarity [
+
+	self subclassResponsibility
+]
+
+{ #category : 'testing' }
+Polarity >> isOnTheSideOf: aShip against: anOpponent hiredBy: aHirer [
 
 	self subclassResponsibility
 ]

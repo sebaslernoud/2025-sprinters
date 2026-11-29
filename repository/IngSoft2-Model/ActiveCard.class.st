@@ -20,6 +20,12 @@ ActiveCard >> hasHired: aShip [
 	^ false
 ]
 
+{ #category : 'querying' }
+ActiveCard >> helpersOf: aShip against: anOpponent [
+
+	^ #(  )
+]
+
 { #category : 'initialization' }
 ActiveCard >> initialize [
 

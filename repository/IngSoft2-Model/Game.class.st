@@ -110,6 +110,12 @@ Game >> giveCardTo: aShip [
 	cardManager giveCardTo: aShip
 ]
 
+{ #category : 'battle' }
+Game >> helpersOf: aShip against: anOpponent [
+
+	^ cardManager helpersOf: aShip against: anOpponent
+]
+
 { #category : 'initialization' }
 Game >> initializeWith: aBoard using: aDiceBucket andShipsNamed: shipNames deck: aDeck [
 

@@ -57,3 +57,24 @@ PolarityTest >> test006WhenAPolarityGivesTheScopeOfAnEffectThenTheReversedOneGiv
 		assert: ((ReversedPolarity new scopeFor: BlackHole new) shipsAffectedWhen: ship1 landsAmong: ships) asArray
 		equals: { ship2 }
 ]
+
+{ #category : 'tests' }
+PolarityTest >> test007WhenAPolarityDecidesWhoAMercenaryHelpsThenTheReversedOneHelpsTheRival [
+
+	| hirer rival |
+	hirer := Ship create: 'hirer'.
+	rival := Ship create: 'rival'.
+	self assert: (NormalPolarity new isOnTheSideOf: hirer against: rival hiredBy: hirer).
+	self deny: (NormalPolarity new isOnTheSideOf: rival against: hirer hiredBy: hirer).
+	self assert: (ReversedPolarity new isOnTheSideOf: rival against: hirer hiredBy: hirer).
+	self deny: (ReversedPolarity new isOnTheSideOf: hirer against: rival hiredBy: hirer)
+]
+
+{ #category : 'tests' }
+PolarityTest >> test008WhenAPolarityGivesTheAlliesThenTheReversedOneGivesNone [
+
+	| ally |
+	ally := Ship create: 'ally'.
+	self assert: (NormalPolarity new allies: { ally }) asArray equals: { ally }.
+	self assert: (ReversedPolarity new allies: { ally }) isEmpty
+]

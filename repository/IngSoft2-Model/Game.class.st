@@ -97,6 +97,13 @@ Game >> finishIfSomeShipWon [
 	(ships anySatisfy: [ :ship | ship winAt: board ]) ifTrue: [ self finish ]
 ]
 
+{ #category : 'private' }
+Game >> finishedShipNames [
+
+	^ ((ships select: [ :ship | ship winAt: board ]) collect: [ :ship |
+		   ship name ]) asArray
+]
+
 { #category : 'effects' }
 Game >> giveCardTo: aShip [
 
@@ -133,12 +140,6 @@ Game >> lapOf: aShipName [
 Game >> lastPlayedCard [
 
 	^ cardManager lastPlayedCard
-]
-
-{ #category : 'private' }
-Game >> leaderName [
-
-	^ self shipsSortedByPosition first name
 ]
 
 { #category : 'battle' }
@@ -224,7 +225,8 @@ Game >> resolveShip: aShipName plays: aCard targeting: aTarget [
 		play: aCard
 		by: (self shipNamed: aShipName)
 		targeting: aTarget
-		in: self
+		in: self.
+	self finishIfSomeShipWon
 ]
 
 { #category : 'battle' }
@@ -339,7 +341,7 @@ Game >> validateTurnOf: aShip [
 ]
 
 { #category : 'querying' }
-Game >> winner [
+Game >> winners [
 
-	^ status winnerOf: self
+	^ status winnersOf: self
 ]

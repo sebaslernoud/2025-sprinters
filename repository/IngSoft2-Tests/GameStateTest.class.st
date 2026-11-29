@@ -13,7 +13,7 @@ GameStateTest >> test007WhenGameIsFinishedAndAskForWinnerThenReturnWinner [
 		         diceSequence: #( 10 );
 		         build.
 	aGame play.
-	self assert: aGame winner equals: 'ship 1'
+	self assert: aGame winners equals: #('ship 1').
 ]
 
 { #category : 'tests' }
@@ -22,7 +22,7 @@ GameStateTest >> test008WhenGameIsNotPlayedAndAskForWinnerThenRaiseError [
 	| aGame |
 	aGame := GameBuilder new build.
 	self
-		should: [ aGame winner ]
+		should: [ aGame winners ]
 		raise: Error
 		withExceptionDo: [ :error |
 			self

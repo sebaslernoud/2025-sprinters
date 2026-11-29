@@ -94,7 +94,7 @@ ShipTest >> test006WhenShip1IsInFinalLapThenWinnerIsShip1 [
 		         laps: 3;
 		         build.
 	aGame play.
-	self assert: aGame winner equals: 'Ship1'
+	self assert: aGame winners equals: #('Ship1') .
 ]
 
 { #category : 'tests' }

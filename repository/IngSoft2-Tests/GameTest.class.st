@@ -544,3 +544,55 @@ GameTest >> test027WhenARepeatTakesAShipToTheFinishThenTheGameEndsImmediately [
 				assert: error messageText
 				equals: 'The game has already been played, you can not play any more.' ]
 ]
+
+{ #category : 'tests' }
+GameTest >> test028WhenAFullGameIsPlayedWithReversalsThenReversedCardsWorkTogether [
+
+	| speedCard mercenaryCard accelerationCard reversalCard redoCard cancellationCard aGame |
+	speedCard := SpeedCard new.
+	mercenaryCard := MercenaryCard new.
+	accelerationCard := AccelerationCard new.
+	reversalCard := ReversalCard new.
+	redoCard := RedoCard new.
+	cancellationCard := CancellationCard new.
+	aGame := GameBuilder new
+		         shipsNamed: #( 'ship 1' 'ship 2' 'ship 3' );
+		         diceSequence: #( 3 3 4 2 3 1 2 6 2 2 4 16 );
+		         cells: 20;
+		         wormHoleBetween: 18 and: 19;
+		         deck: { speedCard. mercenaryCard. accelerationCard. reversalCard. redoCard. cancellationCard };
+		         build.
+	"Turno de ship 1: contrata a ship 3 como mercenaria y se da +1"
+	aGame ship: 'ship 1' plays: mercenaryCard targeting: 'ship 3'.
+	aGame ship: 'ship 1' plays: speedCard targeting: 'ship 1'.
+	aGame playTurn. "ship 1: 1 + 3 + 1 (Speed) = 5"
+	"Turno de ship 2: +1 para todas, e invierte la Speed de ship 1 (le queda -1 + 1 = 0)"
+	aGame ship: 'ship 2' plays: accelerationCard.
+	aGame ship: 'ship 2' plays: reversalCard targeting: aGame activeCards second.
+	aGame playTurn.
+	"ship 2: 1 + 3 + 1 = 5, donde esta ship 1, y pelean:
+	 ship 2 saca 4 + 1 = 5; ship 1 saca 2 + 0 = 2 y su mercenaria ship 3 la ayuda con 3 + 1 = 4: total 6.
+	 Gana ship 1: ship 2 vuelve a la largada y pierde un escudo"
+	"Turno de ship 3: el Redo repite el Reversal, ahora sobre la Mercenary"
+	aGame ship: 'ship 3' plays: redoCard targeting: aGame activeCards first.
+	aGame playTurn. "ship 3: 1 + 1 + 1 = 3"
+	"ship 3 cancela la Speed invertida: ship 1 vuelve a tener solo el +1 de la Acceleration"
+	aGame ship: 'ship 3' plays: cancellationCard targeting: aGame activeCards second.
+	aGame playTurn. "ship 1: 5 + 2 + 1 = 8"
+	aGame playTurn.
+	"ship 2: 1 + 6 + 1 = 8, donde esta ship 1, y pelean:
+	 ship 2 saca 2 + 1 = 3 y la mercenaria invertida de ship 1 la ayuda con 2 + 1 = 3: total 6;
+	 ship 1 saca 4 + 1 = 5. Gana ship 2: ship 1 vuelve a la largada y pierde un escudo.
+	 La mercenaria ayudo a la ganadora: no pierde escudos"
+	aGame playTurn. "ship 3: 3 + 16 + 1 = 20: llega a la meta"
+	self assert: aGame winners equals: #( 'ship 3' ).
+	self assert: (aGame positionOf: 'ship 1') equals: 1.
+	self assert: (aGame shieldsOf: 'ship 1') equals: 2.
+	self assert: (aGame positionOf: 'ship 2') equals: 8.
+	self assert: (aGame shieldsOf: 'ship 2') equals: 2.
+	self assert: (aGame shieldsOf: 'ship 3') equals: 3.
+	self assert: aGame activeCards size equals: 2.
+	self assert: (aGame cardsOf: 'ship 1') isEmpty.
+	self assert: (aGame cardsOf: 'ship 2') isEmpty.
+	self assert: (aGame cardsOf: 'ship 3') isEmpty
+]

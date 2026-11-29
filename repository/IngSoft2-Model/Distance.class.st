@@ -28,6 +28,12 @@ Distance >> initializeWithParsecs: someParsecs andLightYears: someLightYear [
 	lightYear := someLightYear
 ]
 
+{ #category : 'testing' }
+Distance >> isPositive [
+
+	^ parsecs > 0
+]
+
 { #category : 'accessing' }
 Distance >> lightYears [
 

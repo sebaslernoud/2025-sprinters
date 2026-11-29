@@ -19,6 +19,11 @@ Board class >> withEffects: effects wormHole: aWorm laps: anAmountOfLaps length:
 	(aWorm isInside: effects size) ifFalse: [
 		^ Error signal:
 			  'Position of the worm hole exceed amount board`s cells' ].
+	(anAmountOfLaps isInteger and: [ anAmountOfLaps >= 1 ]) ifFalse: [
+		^ Error signal:
+			  'Amount of laps must be an integer greater than or equal to one' ].
+	aDistance isPositive ifFalse: [
+		^ Error signal: 'Length of the board must be positive' ].
 	^ self new
 		  initializeWithEffects: effects
 		  wormHole: aWorm
